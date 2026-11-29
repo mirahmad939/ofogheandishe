@@ -1,5 +1,5 @@
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "x-content-type-options": "nosniff", "cache-control": "no-store" } });
-const html = String.raw\`<!doctype html>
+const html = String.raw`<!doctype html>
 <html lang="fa" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="افق اندیشه؛ بستری برای اندیشه، آگاهی و گفت‌وگوی سازنده.">
@@ -21,7 +21,7 @@ document.getElementById("year").textContent=new Date().getFullYear();
 async function loadPosts(type,target){try{const r=await fetch("/api/posts?type="+type);if(!r.ok)return;const d=await r.json();const root=document.getElementById(target);root.replaceChildren();if(!d.posts.length){const p=document.createElement("p");p.className="empty";p.textContent=type==="article"?"هنوز مقاله‌ای منتشر نشده است.":"هنوز خبری منتشر نشده است.";root.append(p);return;}for(const post of d.posts){const card=document.createElement("article");card.className="card";const tag=document.createElement("span");tag.className="tag";tag.textContent=type==="article"?"مقاله":"خبر";const h=document.createElement("h3");h.textContent=post.title;const p=document.createElement("p");p.textContent=post.excerpt||"";card.append(tag,h,p);root.append(card);}}catch{}}
 loadPosts("article","article-list");loadPosts("news","news-list");
 document.getElementById("contact-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget;const n=document.getElementById("form-notice");const b=f.querySelector("button");b.disabled=true;n.textContent="در حال ارسال…";try{const data=Object.fromEntries(new FormData(f).entries());const r=await fetch("/api/contact",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw new Error(d.error||"ارسال پیام انجام نشد.");f.reset();n.textContent="پیام شما با موفقیت ثبت شد. سپاسگزاریم.";}catch(err){n.textContent=err.message||"خطا در ارسال پیام؛ لطفاً دوباره تلاش کنید.";}finally{b.disabled=false;}});
-</script></body></html>\`;
+</script></body></html>`;
 const headers = { "content-type": "text/html; charset=utf-8", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "x-frame-options": "DENY", "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'", "permissions-policy": "camera=(), microphone=(), geolocation=()" };
 export default { async fetch(request, env) {
   const url = new URL(request.url);
