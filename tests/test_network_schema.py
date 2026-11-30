@@ -13,7 +13,7 @@ class NetworkSchemaTests(unittest.TestCase):
 
     def test_core_tables_exist(self):
         expected = {
-            "network_bootstrap", "network_login_attempts", "network_users", "network_roles", "network_permissions",
+            "network_bootstrap", "network_login_attempts", "network_invitations", "network_users", "network_roles", "network_permissions",
             "network_role_permissions", "network_user_roles",
             "network_sessions", "network_committees",
             "network_committee_members", "network_rooms",
@@ -34,6 +34,16 @@ class NetworkSchemaTests(unittest.TestCase):
             "SELECT is_system_role FROM network_roles WHERE role_key='super_admin'"
         ).fetchone()
         self.assertEqual(role[0], 1)
+
+    def test_committee_secretary_has_limited_seeded_permissions(self):
+        keys = {row[0] for row in self.db.execute(
+            "SELECT p.permission_key FROM network_role_permissions rp "
+            "JOIN network_permissions p ON p.id=rp.permission_id "
+            "WHERE rp.role_id='role-committee-secretary'")}
+        self.assertIn("rooms.moderate", keys)
+        self.assertIn("messages.send", keys)
+        self.assertNotIn("committee_members.manage", keys)
+        self.assertNotIn("admins.manage", keys)
 
     def test_duplicate_vote_rejected(self):
         self.db.execute("INSERT INTO network_users(id,email_normalized,display_name,password_hash,password_salt) VALUES('u1','a@example.test','A','hash','salt')")
