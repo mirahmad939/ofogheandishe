@@ -194,3 +194,14 @@ INSERT OR IGNORE INTO network_permissions(id,permission_key,description_fa) VALU
 -- Only super_admin receives unrestricted system permissions by default.
 INSERT OR IGNORE INTO network_role_permissions(role_id,permission_id)
 SELECT 'role-super-admin', id FROM network_permissions;
+
+-- Delegated roles are scoped; the API must also enforce the scope_id on every request.
+INSERT OR IGNORE INTO network_role_permissions(role_id,permission_id)
+SELECT 'role-committee-manager', id FROM network_permissions
+WHERE permission_key IN ('committee_members.manage','rooms.moderate','messages.send','polls.manage','polls.vote');
+INSERT OR IGNORE INTO network_role_permissions(role_id,permission_id)
+SELECT 'role-committee-secretary', id FROM network_permissions
+WHERE permission_key IN ('rooms.moderate','messages.send','polls.manage','polls.vote');
+INSERT OR IGNORE INTO network_role_permissions(role_id,permission_id)
+SELECT 'role-member', id FROM network_permissions
+WHERE permission_key IN ('messages.send','polls.vote');
