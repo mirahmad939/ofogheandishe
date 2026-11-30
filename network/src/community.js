@@ -147,7 +147,7 @@ export async function handleCommunity(path,request,env){
     if(!await env.DB.prepare("SELECT 1 FROM network_user_roles WHERE user_id=? AND role_id='role-member' AND scope_type='global'").bind(session.user_id).first())return fail("فهرست اعضا فقط برای اعضای تأییدشده است.",403);
     const q=String(new URL(request.url).searchParams.get("q")||"").trim();
     if(q.length<2||q.length>80)return fail("برای جستجو حداقل دو نویسه وارد کنید.");
-    const rows=await env.DB.prepare("SELECT id,display_name FROM network_users WHERE account_status='active' AND id<>? AND display_name LIKE ? ESCAPE '\\' ORDER BY display_name LIMIT 25").bind(session.user_id,"%"+q.replace(/[\\%_]/g,"\\  if(path==="/rooms" && request.method==="GET"){")+"%").all();
+    const rows=await env.DB.prepare("SELECT id,display_name FROM network_users WHERE account_status='active' AND id<>? AND display_name LIKE ? ORDER BY display_name LIMIT 25").bind(session.user_id,q+"%").all();
     return json({ok:true,members:rows.results});
   }
   if(path==="/rooms" && request.method==="GET"){
