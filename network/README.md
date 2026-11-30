@@ -14,5 +14,11 @@
 - `POST /api/network/login` — ورود و صدور نشست cookie امن.
 - `GET /api/network/me` — بررسی نشست و نقش‌ها.
 - `POST /api/network/logout` — خروج با کنترل CSRF.
+- `POST /api/network/admin/invitations` — دعوت عضو (مدیر اصلی؛ توکن یک‌بارمصرف، ۴۸ ساعت).
+- `POST /api/network/accept-invitation` — فعال‌سازی دعوت و تعیین رمز.
+- `POST /api/network/admin/roles` — واگذاری نقش به کاربر فعال؛ مدیر اصلی.
+- `GET|POST /api/network/committees` — فهرست/ایجاد کمیته با کنترل مجوز.
+- `POST /api/network/committees/:id/members` — افزودن/تعیین دبیر با scope کمیته.
+- `GET|POST /api/network/rooms/:id/messages` — خواندن/ارسال پیام متنی برای اعضای اتاق.
 
 این هسته هنوز محصول کامل نیست: مدیریت اعضا/نقش‌ها، کمیته‌ها، مجوزهای scope، اتاق‌ها، پیام‌ها و نظرسنجی‌ها باید در مراحل بعد پیاده‌سازی و آزمون شوند. هرگز پیش از آزمون امنیتی روی سایت عمومی متصل نشود.
