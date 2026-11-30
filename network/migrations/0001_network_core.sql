@@ -22,6 +22,17 @@ CREATE TABLE IF NOT EXISTS network_users (
   last_login_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS network_invitations (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES network_users(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TEXT NOT NULL,
+  accepted_at TEXT,
+  created_by TEXT REFERENCES network_users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_network_invitation_expiry ON network_invitations(expires_at);
+
 CREATE TABLE IF NOT EXISTS network_roles (
   id TEXT PRIMARY KEY,
   role_key TEXT NOT NULL UNIQUE,
@@ -205,3 +216,10 @@ WHERE permission_key IN ('rooms.moderate','messages.send','polls.manage','polls.
 INSERT OR IGNORE INTO network_role_permissions(role_id,permission_id)
 SELECT 'role-member', id FROM network_permissions
 WHERE permission_key IN ('messages.send','polls.vote');
+
+INSERT OR IGNORE INTO network_role_permissions(role_id,permission_id)
+SELECT 'role-system-admin', id FROM network_permissions
+WHERE permission_key NOT IN ('system.manage','admins.manage','roles.manage');
+INSERT OR IGNORE INTO network_role_permissions(role_id,permission_id)
+SELECT 'role-membership-admin', id FROM network_permissions
+WHERE permission_key IN ('members.manage');
