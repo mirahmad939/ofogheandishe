@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 SCHEMA = Path(__file__).parents[1] / "network" / "migrations" / "0001_network_core.sql"
+MIGRATION_2 = Path(__file__).parents[1] / "network" / "migrations" / "0002_rooms_and_attachments.sql"
 
 class NetworkSchemaTests(unittest.TestCase):
     @classmethod
@@ -10,10 +11,11 @@ class NetworkSchemaTests(unittest.TestCase):
         cls.db = sqlite3.connect(":memory:")
         cls.db.execute("PRAGMA foreign_keys=ON")
         cls.db.executescript(SCHEMA.read_text(encoding="utf-8"))
+        cls.db.executescript(MIGRATION_2.read_text(encoding="utf-8"))
 
     def test_core_tables_exist(self):
         expected = {
-            "network_bootstrap", "network_login_attempts", "network_invitations", "network_users", "network_roles", "network_permissions",
+            "network_bootstrap", "network_login_attempts", "network_invitations", "network_message_attachments", "network_users", "network_roles", "network_permissions",
             "network_role_permissions", "network_user_roles",
             "network_sessions", "network_committees",
             "network_committee_members", "network_rooms",
@@ -52,6 +54,13 @@ class NetworkSchemaTests(unittest.TestCase):
         self.db.execute("INSERT INTO network_poll_votes(poll_id,option_id,voter_id) VALUES('p1','o1','u1')")
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("INSERT INTO network_poll_votes(poll_id,option_id,voter_id) VALUES('p1','o1','u1')")
+
+    def test_direct_room_pair_is_unique(self):
+        self.db.execute("INSERT INTO network_users(id,email_normalized,display_name,password_hash,password_salt) VALUES('u1','one@example.test','One','h','s')")
+        self.db.execute("INSERT INTO network_users(id,email_normalized,display_name,password_hash,password_salt) VALUES('u2','two@example.test','Two','h','s')")
+        self.db.execute("INSERT INTO network_rooms(id,room_type,direct_pair_key) VALUES('r1','direct','u1:u2')")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO network_rooms(id,room_type,direct_pair_key) VALUES('r2','direct','u1:u2')")
 
     def test_invalid_room_type_rejected(self):
         with self.assertRaises(sqlite3.IntegrityError):
