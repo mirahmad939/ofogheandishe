@@ -1,4 +1,5 @@
 import {handleAuth} from "./auth.js";
+import {handleCommunity} from "./community.js";
 
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}});
 export default {
@@ -9,6 +10,8 @@ export default {
     try {
       const result=await handleAuth(url.pathname.slice("/api/network".length)||"/",request,env);
       if(result) return result;
+      const community=await handleCommunity(url.pathname.slice("/api/network".length)||"/",request,env);
+      if(community) return community;
       return json({ok:false,error:"مسیر یا روش درخواست شناخته‌شده نیست."},404);
     } catch(error) {
       // Internal exception details must never be returned to clients.
