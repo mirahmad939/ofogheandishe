@@ -19,7 +19,7 @@ function originAllowed(request) {
   const origin=request.headers.get("Origin");
   return !origin || origin === new URL(request.url).origin;
 }
-async function currentSession(request,env) {
+export async function currentSession(request,env) {
   const token=parseCookies(request).oa_network_session;
   if(!token) return null;
   const hash=await sha256(token);
