@@ -29,4 +29,4 @@ jobs:
         with:
           node-version: "22"
       - run: node --test tests/network-security.test.js
-      - run: node --check network/src/security.js && node --check network/src/auth.js && node --check network/src/worker.js
+      - run: node --check network/src/security.js && node --check network/src/auth.js && node --check network/src/community.js && node --check network/src/worker.js
