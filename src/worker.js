@@ -29,7 +29,7 @@ const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).joi
 const unhex=s=>Uint8Array.from(s.match(/.{2}/g)||[],x=>parseInt(x,16));
 async function ph(password,salt=hex(crypto.getRandomValues(new Uint8Array(16)))){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:unhex(salt),iterations:150000,hash:"SHA-256"},key,256);return salt+":"+hex(bits)}
 async function sign(value,env){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.SESSION_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value))))).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_")}
-async function setcookie(email,env){const v=email+"."+await sign(email,env);return json({ok:true},200);}
+async function setcookie(email,env){const v=encodeURIComponent(email+"."+await sign(email,env));return new Response(JSON.stringify({ok:true}),{status:200,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":"oa="+v+"; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800"}})}
 async function who(request,env){const c=request.headers.get("cookie")||"",m=c.match(/(?:^|; )oa=([^;]+)/);if(!m)return null;let val;try{val=decodeURIComponent(m[1])}catch{return null}const i=val.lastIndexOf(".");if(i<1)return null;const email=val.slice(0,i),sig=val.slice(i+1);if(await sign(email,env)!==sig)return null;return env.DB.prepare("SELECT id,email FROM users WHERE email=? AND role='admin'").bind(email).first()}
 export default { async fetch(request, env) {
   const url = new URL(request.url);
