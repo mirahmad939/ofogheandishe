@@ -13,7 +13,7 @@ class NetworkSchemaTests(unittest.TestCase):
 
     def test_core_tables_exist(self):
         expected = {
-            "network_bootstrap", "network_users", "network_roles", "network_permissions",
+            "network_bootstrap", "network_login_attempts", "network_users", "network_roles", "network_permissions",
             "network_role_permissions", "network_user_roles",
             "network_sessions", "network_committees",
             "network_committee_members", "network_rooms",
