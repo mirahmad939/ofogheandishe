@@ -141,6 +141,40 @@ export async function handleCommunity(path,request,env){
     return json({ok:true});
   }
 
+  if(path==="/rooms" && request.method==="GET"){
+    const gate=await requireSession(request,env);if(gate.error)return gate.error;
+    const {session}=gate;
+    const rows=await env.DB.prepare("SELECT r.id,r.room_type,r.title,r.committee_id,r.created_at FROM network_rooms r JOIN network_room_members m ON m.room_id=r.id WHERE m.user_id=? ORDER BY r.created_at DESC LIMIT 100").bind(session.user_id).all();
+    return json({ok:true,rooms:rows.results});
+  }
+  if(path==="/rooms" && request.method==="POST"){
+    const gate=await requireSession(request,env);if(gate.error)return gate.error;
+    const {session}=gate;if(!await csrf(request,session))return fail("توکن امنیتی معتبر نیست.",403);
+    let data;try{data=await readBody(request);}catch(e){return fail(e.message);}
+    const roomType=String(data.roomType||""),title=String(data.title||"").trim();
+    let participantIds=Array.isArray(data.userIds)?data.userIds.map(x=>String(x)).filter(Boolean):[];
+    participantIds=[...new Set(participantIds)].filter(x=>x!==session.user_id);
+    if(!["direct","group"].includes(roomType))return fail("نوع اتاق معتبر نیست.");
+    if(roomType==="direct" && participantIds.length!==1)return fail("گفتگوی خصوصی باید دقیقاً یک مخاطب داشته باشد.");
+    if(roomType==="group" && (participantIds.length<1||participantIds.length>99||title.length<2||title.length>100))return fail("گروه باید نام معتبر و ۲ تا ۱۰۰ عضو داشته باشد.");
+    const allIds=[session.user_id,...participantIds];
+    const placeholders=allIds.map(()=>"?").join(",");
+    const active=await env.DB.prepare("SELECT COUNT(*) AS n FROM network_users WHERE account_status='active' AND id IN ("+placeholders+")").bind(...allIds).first();
+    if(Number(active?.n)!==allIds.length)return fail("یکی از کاربران انتخاب‌شده فعال نیست یا یافت نشد.",404);
+    const id=crypto.randomUUID();
+    if(roomType==="direct"){
+      const pair=allIds.slice().sort().join(":");
+      await env.DB.prepare("INSERT OR IGNORE INTO network_rooms(id,room_type,title,created_by,direct_pair_key) VALUES(?,'direct','',?,?)").bind(id,session.user_id,pair).run();
+      const existing=await env.DB.prepare("SELECT id FROM network_rooms WHERE room_type='direct' AND direct_pair_key=?").bind(pair).first();
+      const roomId=existing.id;
+      await env.DB.batch(allIds.map(uid=>env.DB.prepare("INSERT OR IGNORE INTO network_room_members(room_id,user_id) VALUES(?,?)").bind(roomId,uid)));
+      return json({ok:true,roomId,existing:roomId!==id},201);
+    }
+    await env.DB.prepare("INSERT INTO network_rooms(id,room_type,title,created_by) VALUES(?,'group',?,?)").bind(id,title,session.user_id).run();
+    await env.DB.batch(allIds.map(uid=>env.DB.prepare("INSERT INTO network_room_members(room_id,user_id,member_role) VALUES(?,?,'member')").bind(id,uid)));
+    return json({ok:true,roomId:id},201);
+  }
+
   const messagesMatch=path.match(/^\/rooms\/([a-f0-9-]+)\/messages$/i);
   if(messagesMatch){
     const roomId=messagesMatch[1],gate=await requireSession(request,env);if(gate.error)return gate.error;
