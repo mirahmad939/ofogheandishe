@@ -66,6 +66,13 @@ export async function handleAuth(path,request,env) {
     await env.DB.prepare("UPDATE network_users SET last_login_at=datetime('now'),updated_at=datetime('now') WHERE id=?").bind(user.id).run();
     return json({ok:true,csrfToken:csrf,expiresIn:SESSION_SECONDS},{headers:{"set-cookie":sessionCookie(token,SESSION_SECONDS)}});
   }
+  if(path==="/csrf" && request.method==="GET") {
+    const session=await currentSession(request,env);
+    if(!session) return fail("نشست معتبر نیست؛ دوباره وارد شوید.",401);
+    const token=randomToken();
+    await env.DB.prepare("UPDATE network_sessions SET csrf_hash=? WHERE id=? AND revoked_at IS NULL").bind(await sha256(token),session.session_id).run();
+    return json({ok:true,csrfToken:token});
+  }
   if(path==="/me" && request.method==="GET") {
     const session=await currentSession(request,env);
     if(!session) return fail("نشست معتبر نیست؛ دوباره وارد شوید.",401);
