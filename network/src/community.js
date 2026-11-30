@@ -175,6 +175,83 @@ export async function handleCommunity(path,request,env){
     return json({ok:true,roomId:id},201);
   }
 
+  if(path==="/polls" && request.method==="GET"){
+    const gate=await requireSession(request,env);if(gate.error)return gate.error;
+    const {session}=gate;
+    const rows=await env.DB.prepare(`SELECT p.id,p.title,p.description,p.status,p.visibility,p.closes_at,p.created_at,
+      (SELECT COUNT(*) FROM network_poll_votes v WHERE v.poll_id=p.id) AS vote_count
+      FROM network_polls p WHERE p.status IN ('open','closed') AND
+      (p.visibility='public' OR (p.visibility='members' AND EXISTS(SELECT 1 FROM network_user_roles ur WHERE ur.user_id=? AND ur.role_id='role-member' AND ur.scope_type='global'))
+       OR (p.visibility='committee' AND EXISTS(SELECT 1 FROM network_committee_members cm WHERE cm.user_id=? AND cm.committee_id=p.committee_id AND cm.status='active')))
+      ORDER BY p.created_at DESC LIMIT 50`).bind(session.user_id,session.user_id).all();
+    return json({ok:true,polls:rows.results});
+  }
+  if(path==="/polls" && request.method==="POST"){
+    const gate=await requireSession(request,env);if(gate.error)return gate.error;
+    const {session}=gate;if(!await csrf(request,session))return fail("توکن امنیتی معتبر نیست.",403);
+    let data;try{data=await readBody(request);}catch(e){return fail(e.message);}
+    const title=String(data.title||"").trim(),description=String(data.description||"").trim();
+    const options=Array.isArray(data.options)?[...new Set(data.options.map(x=>String(x).trim()).filter(Boolean))]:[];
+    const visibility=String(data.visibility||"members"),committeeId=String(data.committeeId||"")||null;
+    if(title.length<3||title.length>200||description.length>2000||options.length<2||options.length>10||options.some(x=>x.length>250))return fail("عنوان یا گزینه‌های نظرسنجی معتبر نیستند.");
+    if(!["public","members","committee"].includes(visibility))return fail("محدوده نظرسنجی معتبر نیست.");
+    if(visibility==="committee"){
+      if(!committeeId||!await hasPermission(env,session.user_id,"polls.manage",committeeId))return fail("برای این کمیته مجوز ایجاد نظرسنجی ندارید.",403);
+    }else if(!await hasPermission(env,session.user_id,"polls.manage"))return fail("مجوز ایجاد نظرسنجی ندارید.",403);
+    const id=crypto.randomUUID();
+    try{
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO network_polls(id,committee_id,title,description,status,visibility,created_by,closes_at) VALUES(?,?,?,?,'open',?,?,?)").bind(id,committeeId,title,description,visibility,session.user_id,data.closesAt||null),
+        ...options.map((option,index)=>env.DB.prepare("INSERT INTO network_poll_options(id,poll_id,option_text,sort_order) VALUES(?,?,?,?)").bind(crypto.randomUUID(),id,option,index))
+      ]);
+    }catch{return fail("نظرسنجی ایجاد نشد؛ تاریخ پایان یا اطلاعات واردشده را بررسی کنید.",400);}
+    return json({ok:true,pollId:id},201);
+  }
+  const pollMatch=path.match(/^\/polls\/([a-f0-9-]+)$/i);
+  if(pollMatch && request.method==="GET"){
+    const pollId=pollMatch[1];
+    const poll=await env.DB.prepare("SELECT id,committee_id,title,description,status,visibility,created_by,opens_at,closes_at FROM network_polls WHERE id=?").bind(pollId).first();
+    if(!poll)return fail("نظرسنجی یافت نشد.",404);
+    if(poll.visibility!=="public"){
+      const gate=await requireSession(request,env);if(gate.error)return gate.error;
+      const {session}=gate;
+      if(poll.visibility==="members"){
+        if(!await env.DB.prepare("SELECT 1 FROM network_user_roles WHERE user_id=? AND role_id='role-member' AND scope_type='global'").bind(session.user_id).first())return fail("این نظرسنجی ویژه اعضاست.",403);
+      }else if(!await env.DB.prepare("SELECT 1 FROM network_committee_members WHERE user_id=? AND committee_id=? AND status='active'").bind(session.user_id,poll.committee_id).first())return fail("به این نظرسنجی دسترسی ندارید.",403);
+    }
+    const options=await env.DB.prepare("SELECT o.id,o.option_text,o.sort_order,(SELECT COUNT(*) FROM network_poll_votes v WHERE v.option_id=o.id) AS votes FROM network_poll_options o WHERE o.poll_id=? ORDER BY o.sort_order").bind(pollId).all();
+    return json({ok:true,poll,options:options.results});
+  }
+  const voteMatch=path.match(/^\/polls\/([a-f0-9-]+)\/vote$/i);
+  if(voteMatch && request.method==="POST"){
+    const pollId=voteMatch[1],gate=await requireSession(request,env);if(gate.error)return gate.error;
+    const {session}=gate;if(!await csrf(request,session))return fail("توکن امنیتی معتبر نیست.",403);
+    const poll=await env.DB.prepare("SELECT committee_id,status,visibility,opens_at,closes_at FROM network_polls WHERE id=?").bind(pollId).first();
+    if(!poll)return fail("نظرسنجی یافت نشد.",404);
+    if(poll.status!=="open"||(poll.opens_at&&poll.opens_at>new Date().toISOString())||(poll.closes_at&&poll.closes_at<=new Date().toISOString()))return fail("مهلت رأی‌گیری پایان یافته یا هنوز آغاز نشده است.",409);
+    if(poll.visibility==="public"){
+      if(!await hasPermission(env,session.user_id,"polls.vote"))return fail("مجوز رأی دادن ندارید.",403);
+    }else if(poll.visibility==="members"){
+      if(!await env.DB.prepare("SELECT 1 FROM network_user_roles WHERE user_id=? AND role_id='role-member' AND scope_type='global'").bind(session.user_id).first())return fail("این رأی‌گیری ویژه اعضاست.",403);
+    }else if(!await hasPermission(env,session.user_id,"polls.vote",poll.committee_id))return fail("در این کمیته مجوز رأی دادن ندارید.",403);
+    let data;try{data=await readBody(request);}catch(e){return fail(e.message);}
+    const optionId=String(data.optionId||"");
+    if(!await env.DB.prepare("SELECT 1 FROM network_poll_options WHERE id=? AND poll_id=?").bind(optionId,pollId).first())return fail("گزینه رأی متعلق به این نظرسنجی نیست.",400);
+    try{await env.DB.prepare("INSERT INTO network_poll_votes(poll_id,option_id,voter_id) VALUES(?,?,?)").bind(pollId,optionId,session.user_id).run();}
+    catch{return fail("رأی شما قبلاً ثبت شده یا امکان ثبت رأی وجود ندارد.",409);}
+    return json({ok:true},201);
+  }
+  const closeMatch=path.match(/^\/polls\/([a-f0-9-]+)\/close$/i);
+  if(closeMatch && request.method==="POST"){
+    const pollId=closeMatch[1],gate=await requireSession(request,env);if(gate.error)return gate.error;
+    const {session}=gate;if(!await csrf(request,session))return fail("توکن امنیتی معتبر نیست.",403);
+    const poll=await env.DB.prepare("SELECT committee_id,created_by FROM network_polls WHERE id=?").bind(pollId).first();
+    if(!poll)return fail("نظرسنجی یافت نشد.",404);
+    if(poll.created_by!==session.user_id&&!await hasPermission(env,session.user_id,"polls.manage",poll.committee_id||""))return fail("مجوز بستن نظرسنجی ندارید.",403);
+    await env.DB.prepare("UPDATE network_polls SET status='closed' WHERE id=? AND status='open'").bind(pollId).run();
+    return json({ok:true});
+  }
+
   const messagesMatch=path.match(/^\/rooms\/([a-f0-9-]+)\/messages$/i);
   if(messagesMatch){
     const roomId=messagesMatch[1],gate=await requireSession(request,env);if(gate.error)return gate.error;
