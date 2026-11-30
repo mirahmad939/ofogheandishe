@@ -6,12 +6,11 @@ SCHEMA = Path(__file__).parents[1] / "network" / "migrations" / "0001_network_co
 MIGRATION_2 = Path(__file__).parents[1] / "network" / "migrations" / "0002_rooms_and_attachments.sql"
 
 class NetworkSchemaTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.db = sqlite3.connect(":memory:")
-        cls.db.execute("PRAGMA foreign_keys=ON")
-        cls.db.executescript(SCHEMA.read_text(encoding="utf-8"))
-        cls.db.executescript(MIGRATION_2.read_text(encoding="utf-8"))
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.db.execute("PRAGMA foreign_keys=ON")
+        self.db.executescript(SCHEMA.read_text(encoding="utf-8"))
+        self.db.executescript(MIGRATION_2.read_text(encoding="utf-8"))
 
     def test_core_tables_exist(self):
         expected = {
