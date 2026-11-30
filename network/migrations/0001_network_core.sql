@@ -2,6 +2,13 @@
 -- Do NOT apply to the existing ofogheandishe-cms database before a reviewed migration plan.
 PRAGMA foreign_keys = ON;
 
+CREATE TABLE IF NOT EXISTS network_bootstrap (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  completed INTEGER NOT NULL DEFAULT 0 CHECK (completed IN (0,1)),
+  completed_at TEXT
+);
+INSERT OR IGNORE INTO network_bootstrap(id,completed) VALUES(1,0);
+
 CREATE TABLE IF NOT EXISTS network_users (
   id TEXT PRIMARY KEY,
   email_normalized TEXT NOT NULL UNIQUE,
