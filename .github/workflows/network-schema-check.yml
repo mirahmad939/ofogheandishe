@@ -11,7 +11,10 @@ on:
   pull_request:
     paths:
       - "network/migrations/**"
+      - "network/src/**"
+      - "network/package.json"
       - "tests/test_network_schema.py"
+      - "tests/network-security.test.js"
       - ".github/workflows/network-schema-check.yml"
 jobs:
   schema:
