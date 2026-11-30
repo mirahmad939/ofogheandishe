@@ -80,8 +80,14 @@ export async function handleCommunity(path,request,env){
     if(scoped&&!committeeId)return fail("برای این نقش، شناسه کمیته لازم است.");
     if(scoped&&!await env.DB.prepare("SELECT 1 FROM network_committees WHERE id=? AND status='active'").bind(committeeId).first())return fail("کمیته فعال یافت نشد.",404);
     const scopeType=scoped?"committee":"global",scopeId=scoped?committeeId:"";
-    await env.DB.prepare("INSERT OR IGNORE INTO network_user_roles(user_id,role_id,scope_type,scope_id,granted_by) VALUES(?,?,?,?,?)").bind(userId,role.id,scopeType,scopeId,session.user_id).run();
-    await env.DB.prepare("INSERT INTO network_audit_log(id,actor_id,action_key,target_type,target_id,metadata_json) VALUES(?,?,'role.granted','user',?,?)").bind(crypto.randomUUID(),session.user_id,userId,JSON.stringify({roleKey,scopeType,scopeId})).run();
+    await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO network_user_roles(user_id,role_id,scope_type,scope_id,granted_by) VALUES(?,?,?,?,?)").bind(userId,role.id,scopeType,scopeId,session.user_id),
+      ...(scoped?[
+        env.DB.prepare("INSERT INTO network_committee_members(committee_id,user_id,member_role,status,appointed_by) VALUES(?,?,?,'active',?) ON CONFLICT(committee_id,user_id) DO UPDATE SET member_role=excluded.member_role,status='active',appointed_by=excluded.appointed_by").bind(committeeId,userId,roleKey==="committee_secretary"?"secretary":"moderator",session.user_id),
+        env.DB.prepare("INSERT OR IGNORE INTO network_room_members(room_id,user_id,member_role) SELECT id,?,'moderator' FROM network_rooms WHERE committee_id=? AND room_type='committee'").bind(userId,committeeId)
+      ]:[]),
+      env.DB.prepare("INSERT INTO network_audit_log(id,actor_id,action_key,target_type,target_id,metadata_json) VALUES(?,?,'role.granted','user',?,?)").bind(crypto.randomUUID(),session.user_id,userId,JSON.stringify({roleKey,scopeType,scopeId}))
+    ]);
     return json({ok:true});
   }
 
