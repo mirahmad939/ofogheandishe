@@ -1,0 +1,34 @@
+name: Network schema checks
+on:
+  push:
+    paths:
+      - "network/migrations/**"
+      - "tests/test_network_schema.py"
+      - "tests/network-security.test.js"
+      - "tests/network-auth.test.js"
+      - "network/src/**"
+      - "network/package.json"
+      - ".github/workflows/network-schema-check.yml"
+  pull_request:
+    paths:
+      - "network/migrations/**"
+      - "network/src/**"
+      - "network/package.json"
+      - "tests/test_network_schema.py"
+      - "tests/network-security.test.js"
+      - "tests/network-auth.test.js"
+      - ".github/workflows/network-schema-check.yml"
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test tests/*.test.js
+      - run: node --check network/src/security.js && node --check network/src/auth.js && node --check network/src/community.js && node --check network/src/app.js && node --check network/src/worker.js
