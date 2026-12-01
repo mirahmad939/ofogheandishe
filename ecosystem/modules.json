@@ -1,0 +1,16 @@
+{
+  "product": "Ofogh Andisheh Digital Ecosystem",
+  "product_fa": "زیست‌بوم دیجیتال افق اندیشه",
+  "architecture_version": "1.0",
+  "principle": "The ecosystem is the parent product; associations are one independent module among several.",
+  "modules": [
+    {"id":"core-platform","title_fa":"پلتفرم مرکزی","type":"core","status":"foundation"},
+    {"id":"media-publishing","title_fa":"رسانه و نشر","type":"module","status":"planned"},
+    {"id":"learning-library","title_fa":"آموزش و کتابخانه","type":"module","status":"planned"},
+    {"id":"public-services","title_fa":"خدمات عمومی","type":"module","status":"planned"},
+    {"id":"marketplace","title_fa":"بازارچه و نیازمندی‌ها","type":"module","status":"planned"},
+    {"id":"civic-projects","title_fa":"پروژه‌ها و مشارکت اجتماعی","type":"module","status":"planned"},
+    {"id":"association-network","title_fa":"شبکه انجمن‌ها و گروه‌ها","type":"module","status":"in-development"},
+    {"id":"utility-apps","title_fa":"ابزارهای کاربردی","type":"module","status":"planned"}
+  ]
+}
