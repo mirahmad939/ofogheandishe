@@ -2,5 +2,7 @@
   "name": "ofogh-association-network",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test ../tests/network-security.test.js" }
+  "scripts": {
+    "test": "node --test ../tests/*.test.js"
+  }
 }
