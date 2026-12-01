@@ -1,0 +1,42 @@
+name: Ecosystem architecture preview checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ecosystem/**"
+      - "ecosystem-preview/**"
+      - "docs/ECOSYSTEM_*.md"
+      - "README.md"
+      - ".github/workflows/ecosystem-preview-check.yml"
+  push:
+    branches: [feature/ecosystem-master-architecture]
+    paths:
+      - "ecosystem/**"
+      - "ecosystem-preview/**"
+      - "docs/ECOSYSTEM_*.md"
+      - "README.md"
+      - ".github/workflows/ecosystem-preview-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-ecosystem:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate preview Worker syntax
+        run: node --check ecosystem-preview/worker.js
+      - name: Validate module registry JSON
+        run: node -e "const r=require('./ecosystem/modules.json'); if(r.modules.length < 2) process.exit(1); if(!r.modules.some(m=>m.id==='association-network')) process.exit(1); if(!r.modules.some(m=>m.id==='core-platform')) process.exit(1); console.log('Module registry OK')"
+      - name: Verify the ecosystem is the parent product
+        run: |
+          grep -q "هیچ انجمن، سازمان، پروژه یا ماژول منفردی مالک یا محور تعریف زیست‌بوم نیست" docs/ECOSYSTEM_MASTER_CHARTER_FA.md
+          grep -q "یکی از ماژول‌ها" docs/ECOSYSTEM_MASTER_CHARTER_FA.md
+      - name: Verify preview has no production bindings
+        run: |
+          ! grep -Eq 'env\.(DB|DATABASE|R2|KV)|D1Database' ecosystem-preview/worker.js
