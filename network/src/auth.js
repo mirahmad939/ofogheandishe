@@ -64,7 +64,7 @@ export async function handleAuth(path,request,env) {
     await env.DB.prepare("INSERT INTO network_sessions(id,user_id,session_hash,csrf_hash,expires_at) VALUES(?,?,?,?,datetime('now',?))")
       .bind(sessionId,user.id,await sha256(token),await sha256(csrf),`+${SESSION_SECONDS} seconds`).run();
     await env.DB.prepare("UPDATE network_users SET last_login_at=datetime('now'),updated_at=datetime('now') WHERE id=?").bind(user.id).run();
-    return json({ok:true,csrfToken:csrf,expiresIn:SESSION_SECONDS},{headers:{"set-cookie":sessionCookie(token,SESSION_SECONDS)}});
+    return json({ok:true,csrfToken:csrf,expiresIn:SESSION_SECONDS},200,{"set-cookie":sessionCookie(token,SESSION_SECONDS)});
   }
   if(path==="/csrf" && request.method==="GET") {
     const session=await currentSession(request,env);
@@ -86,7 +86,7 @@ export async function handleAuth(path,request,env) {
       if(!supplied || (await sha256(supplied))!==session.csrf_hash) return fail("توکن امنیتی درخواست معتبر نیست.",403);
       await env.DB.prepare("UPDATE network_sessions SET revoked_at=datetime('now') WHERE id=?").bind(session.session_id).run();
     }
-    return json({ok:true},{headers:{"set-cookie":clearSessionCookie()}});
+    return json({ok:true},200,{"set-cookie":clearSessionCookie()});
   }
   return null;
 }
