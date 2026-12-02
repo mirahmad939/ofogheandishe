@@ -1,0 +1,24 @@
+name: Ecosystem v1 validation
+on:
+  push:
+    branches: [delivery/ecosystem-v1]
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/ecosystem-worker.js"
+      - "migrations/**"
+      - "tests/**"
+      - "wrangler.ecosystem.toml"
+      - ".github/workflows/ecosystem-v1.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check src/ecosystem-worker.js
+      - run: node --test tests/*.test.js

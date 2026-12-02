@@ -1,0 +1,25 @@
+name = "ofogh-ecosystem-v1"
+main = "src/ecosystem-worker.js"
+compatibility_date = "2026-11-30"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ofogh-ecosystem-v1"
+database_id = "449c172d-b9db-4c70-aee1-8dbfee6eff18"
+migrations_dir = "migrations"
+
+# Configure SETUP_TOKEN as a Worker secret before first deployment.
+# Never put secrets in this file or commit them to Git.
+
+# Transactional email for verification and password recovery.
+[vars]
+APP_ORIGIN = "https://ofogheandishe.ir"
+
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["noreply@notify.ofogheandishe.ir"]
+
+# Enable R2 in the Cloudflare dashboard, create this bucket, then uncomment:
+# [[r2_buckets]]
+# binding = "MEDIA"
+# bucket_name = "ofogh-ecosystem-media"
