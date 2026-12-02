@@ -1,3 +1,4 @@
+import assistantHTML from "./assistant.js";
 const assistantHTML = String.raw`<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
