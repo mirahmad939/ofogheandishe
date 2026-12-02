@@ -1,9 +1,9 @@
 name: Ecosystem v1 validation
 on:
   push:
-    branches: [delivery/ecosystem-v1]
+    branches: [delivery/ecosystem-v1, 'feature/**']
   pull_request:
-    branches: [main]
+    branches: [main, delivery/ecosystem-v1]
     paths:
       - "src/ecosystem-worker.js"
       - "migrations/**"
