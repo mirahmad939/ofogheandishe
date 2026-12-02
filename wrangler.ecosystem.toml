@@ -5,7 +5,7 @@ compatibility_date = "2026-11-30"
 [[d1_databases]]
 binding = "DB"
 database_name = "ofogh-ecosystem-v1"
-database_id = "REPLACE_WITH_NEW_STAGING_D1_ID"
+database_id = "449c172d-b9db-4c70-aee1-8dbfee6eff18"
 migrations_dir = "migrations"
 
 # Configure SETUP_TOKEN as a Worker secret before first deployment.
