@@ -1,4 +1,7 @@
 import assistantHTML from "./assistant.js";
+if (url.pathname === "/assistant" || url.pathname === "/assistant/") {
+  return new Response(assistantHTML, { headers });
+}
 const assistantHTML = String.raw`<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
