@@ -66,6 +66,43 @@ label{display:block;color:var(--muted);font-size:.91rem}
 @media(max-width:820px){.nav{align-items:flex-start;flex-direction:column}.nav nav{width:100%}.nav nav .btn{flex:1}.shell{grid-template-columns:1fr}.side{position:static}.hero{padding:52px 0 40px}.hero:after{width:150px;height:150px;top:10%}}
 @media(max-width:520px){.wrap{width:min(94%,1200px)}.nav nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.nav nav .btn{width:100%;font-size:.8rem;padding:8px 6px}.grid{grid-template-columns:1fr}.card{padding:19px}.hero h1{font-size:2.05rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Unified interior experience */
+:root{--radius-xl:28px;--radius-lg:20px;--soft-shadow:0 16px 42px #173b3212}
+body:has(.shell),body:has(#accountMsg),body:has(#chatList),body:has(#sectionContent){background:radial-gradient(ellipse at 8% 18%,#e7efe7 0,transparent 30%),radial-gradient(ellipse at 92% 72%,#f3eadb 0,transparent 26%),#f5f5ef}
+main.wrap.section{padding-top:clamp(28px,5vw,58px);padding-bottom:clamp(42px,6vw,76px)}
+main.wrap.section>.card,main.wrap.section>.grid>section.card,main.wrap.section>.grid>div.card{border-radius:26px;padding:clamp(20px,3vw,34px);box-shadow:0 18px 54px #173b3210}
+main.wrap.section>.card>h1,main.wrap.section>.grid h1{font-size:clamp(1.55rem,3vw,2.15rem);line-height:1.55;margin:0 0 8px;letter-spacing:-.5px}
+main.wrap.section h2{font-size:1.25rem;color:var(--deep);margin:24px 0 12px}
+main.wrap.section .grid{gap:20px}
+main.wrap.section .grid>.card,main.wrap.section .grid>section.card{border-radius:22px;background:linear-gradient(155deg,#fffefa,#f6f8f3);box-shadow:0 12px 34px #173b320c}
+main.wrap.section form{padding:18px;border:1px solid #e4ebe4;border-radius:18px;background:#fbfcf8;margin:14px 0}
+main.wrap.section form .btn{margin-top:5px}
+main.wrap.section input,main.wrap.section select,main.wrap.section textarea{border-radius:14px;background:#fff;border-color:#dbe5dc;padding:13px 15px}
+main.wrap.section input:focus,main.wrap.section select:focus,main.wrap.section textarea:focus{background:#fff;box-shadow:0 0 0 4px #087f7012}
+main.wrap.section .status{border:1px solid #dfe9df;border-radius:16px;background:linear-gradient(120deg,#f8fbf7,#f1f6f0);padding:15px 18px}
+main.wrap.section #sectionContent>.card{margin-top:18px!important;border-radius:20px;border-color:#e1e9e1;background:linear-gradient(145deg,#fffefa,#f7f9f4)}
+.shell{gap:24px;padding-top:clamp(22px,4vw,42px);padding-bottom:70px}
+.side{border-radius:24px;background:linear-gradient(165deg,#fffefa,#f0f5ef);padding:22px;box-shadow:0 18px 48px #173b3210}
+.side h3{font-size:1.15rem;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.side a{padding:11px 14px;border-radius:13px;margin:5px 0;transition:background .18s,transform .18s}
+.side a:hover{transform:translateX(-2px)}
+.main{border-radius:26px;padding:clamp(20px,3vw,34px);background:#fffefa;box-shadow:0 18px 54px #173b3210}
+.main h1{font-size:clamp(1.55rem,3vw,2.1rem);letter-spacing:-.5px}
+.main #stats .card{border-radius:18px;background:linear-gradient(145deg,#f4f8f2,#fffefa)}
+.main #moduleList>.status,.main #userList>.status,.main #auditList>.status{justify-content:space-between;padding:15px 17px;background:#fafbf7;border-radius:15px}
+.main form.row{padding:18px;border:1px solid #e3ebe3;border-radius:18px;background:#f9fbf7}
+#chatList .btn{border-radius:14px!important;text-align:right;white-space:normal;padding:12px 15px}
+#messages{padding:16px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#f7faf6,#fff);margin:12px 0}
+#messages>*{max-width:min(88%,620px);padding:10px 14px;border-radius:15px;background:#eaf3ed;margin:8px 0}
+#sendMessage{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+#sendMessage label{flex:1;min-width:190px}
+#sendMessage .btn{margin-bottom:14px}
+.nav nav .btn{border-radius:14px}
+.foot{margin-top:18px}
+@media(max-width:820px){.shell{gap:14px}.side{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.side h3{width:100%;margin-bottom:4px}.side a{display:inline-flex;margin:0}.side button{margin:4px}}
+@media(max-width:520px){main.wrap.section>.card,main.wrap.section>.grid>section.card{padding:18px}.main{padding:18px}.side{padding:15px}.side a{font-size:.84rem;padding:8px 10px}main.wrap.section form{padding:13px}}
+
 </style></head><body>${body}</body></html>`,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'strict-origin-when-cross-origin','permissions-policy':'camera=(), microphone=(), geolocation=()','content-security-policy':"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'self'; base-uri 'self'; frame-ancestors 'none'"}});
 const modules = [
 ['media-publishing','◈','رسانه و نشر','خبر، مقاله، پادکست و محتوای صوتی و تصویری'],
