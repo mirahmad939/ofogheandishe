@@ -1,0 +1,12 @@
+name = "ofogh-ecosystem-v1"
+main = "src/ecosystem-worker.js"
+compatibility_date = "2026-11-30"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ofogh-ecosystem-v1"
+database_id = "REPLACE_WITH_NEW_STAGING_D1_ID"
+migrations_dir = "migrations"
+
+# Configure SETUP_TOKEN as a Worker secret before first deployment.
+# Never put secrets in this file or commit them to Git.
