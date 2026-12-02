@@ -45,3 +45,38 @@ test('worker throttles failed logins, makes bootstrap conditional and supports s
   assert.match(js,/content-security-policy/);
   assert.match(js,/x-frame-options/);
 });
+
+test('account migration supports verified email, editable profiles and password recovery', async () => {
+  const sql = await readFile(new URL('../migrations/0003_accounts_content_modules.sql', import.meta.url), 'utf8');
+  for (const token of ['email_verified_at','CREATE TABLE IF NOT EXISTS user_profiles','CREATE TABLE IF NOT EXISTS email_verification_tokens','CREATE TABLE IF NOT EXISTS content_versions','CREATE TABLE IF NOT EXISTS content_workflow_events','CREATE TABLE IF NOT EXISTS module_records','CREATE TABLE IF NOT EXISTS user_notifications']) assert.ok(sql.includes(token), token);
+});
+
+test('worker implements one-use verification and password reset with session revocation', async () => {
+  const js = await readFile(new URL('../src/ecosystem-worker.js', import.meta.url), 'utf8');
+  assert.match(js,/api\/auth\/register/);
+  assert.match(js,/api\/auth\/verify-email/);
+  assert.match(js,/api\/auth\/forgot-password/);
+  assert.match(js,/api\/auth\/reset-password/);
+  assert.match(js,/UPDATE password_reset_tokens SET used_at=\? WHERE token_hash=\? AND used_at IS NULL AND expires_at>\?/);
+  assert.match(js,/DELETE FROM sessions WHERE user_id=\?/);
+  assert.match(js,/api\/account\/profile/);
+  assert.match(js,/authThrottle/);
+});
+
+test('content workflow and seven module record types are wired to permission checks', async () => {
+  const js = await readFile(new URL('../src/ecosystem-worker.js', import.meta.url), 'utf8');
+  for (const moduleId of ['media-publishing','learning-library','public-services','marketplace','civic-projects','association-network','utility-apps']) assert.ok(js.includes(moduleId), moduleId);
+  for (const action of ['submit','approve','reject','publish','archive']) assert.ok(js.includes("action==='"+action+"'"), action);
+  assert.match(js,/api\/module-records/);
+  assert.match(js,/allowed\(env,s\.id,moduleId,'manage'\)/);
+});
+
+test('transactional email binding and isolated media storage are configured without storing media bytes in D1', async () => {
+  const config = await readFile(new URL('../wrangler.ecosystem.toml', import.meta.url), 'utf8');
+  const js = await readFile(new URL('../src/ecosystem-worker.js', import.meta.url), 'utf8');
+  assert.match(config,/\[\[send_email\]\]/);
+  assert.match(config,/name = "EMAIL"/);
+  assert.match(js,/env\.EMAIL\.send/);
+  assert.match(js,/env\.MEDIA\.put/);
+  assert.match(js,/فضای ذخیره رسانه هنوز ایجاد/);
+});
