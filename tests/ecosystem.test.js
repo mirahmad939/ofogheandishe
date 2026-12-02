@@ -80,3 +80,18 @@ test('transactional email binding and isolated media storage are configured with
   assert.match(js,/env\.MEDIA\.put/);
   assert.match(js,/فضای ذخیره رسانه هنوز ایجاد/);
 });
+
+test('community messaging migration provides direct/group conversations and media references', async () => {
+  const sql = await readFile(new URL('../migrations/0004_community_messaging.sql', import.meta.url), 'utf8');
+  for (const token of ['CREATE TABLE IF NOT EXISTS conversations','CREATE TABLE IF NOT EXISTS conversation_members','CREATE TABLE IF NOT EXISTS messages','pair_key TEXT UNIQUE','media_id TEXT REFERENCES media_objects']) assert.ok(sql.includes(token), token);
+});
+
+test('worker exposes authenticated direct/group chat and voice attachment APIs', async () => {
+  const js = await readFile(new URL('../src/ecosystem-worker.js', import.meta.url), 'utf8');
+  assert.match(js,/api\/chat\/conversations/);
+  assert.match(js,/api\/chat\/messages/);
+  assert.match(js,/api\/chat\/read/);
+  assert.match(js,/chatAudio/);
+  assert.match(js,/JOIN conversation_members cm ON cm\.conversation_id=m\.conversation_id/);
+  assert.match(js,/lower\(hex\(randomblob\(16\)\)\)/);
+});
