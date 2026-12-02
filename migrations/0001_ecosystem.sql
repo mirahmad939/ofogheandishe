@@ -134,3 +134,16 @@ CROSS JOIN (SELECT 'view' action UNION ALL SELECT 'manage' UNION ALL SELECT 'pub
 
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id)
 SELECT 'role-superadmin', id FROM permissions;
+
+-- Least-privilege default grants
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id)
+SELECT 'role-platform-admin', id FROM permissions WHERE action IN ('view','manage','publish','users','settings');
+
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id)
+SELECT 'role-module-admin', id FROM permissions WHERE action IN ('view','manage','publish');
+
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id)
+SELECT 'role-editor', id FROM permissions WHERE action IN ('view','publish');
+
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id)
+SELECT 'role-member', id FROM permissions WHERE action='view';
