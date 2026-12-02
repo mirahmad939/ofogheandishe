@@ -12,5 +12,14 @@ migrations_dir = "migrations"
 # Never put secrets in this file or commit them to Git.
 
 # Transactional email for verification and password recovery.
+[vars]
+APP_ORIGIN = "https://ofogheandishe.ir"
+
 [[send_email]]
 name = "EMAIL"
+allowed_sender_addresses = ["noreply@notify.ofogheandishe.ir"]
+
+# Enable R2 in the Cloudflare dashboard, create this bucket, then uncomment:
+# [[r2_buckets]]
+# binding = "MEDIA"
+# bucket_name = "ofogh-ecosystem-media"
