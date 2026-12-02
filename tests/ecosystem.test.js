@@ -25,3 +25,23 @@ test('public module catalog treats associations as one module among many', async
   assert.match(js,/media-publishing/);
   assert.match(js,/marketplace/);
 });
+
+test('identity security migration adds hashed login throttling and reset-token storage', async () => {
+  const sql = await readFile(new URL('../migrations/0002_identity_security.sql', import.meta.url), 'utf8');
+  assert.match(sql,/CREATE TABLE IF NOT EXISTS login_attempts/);
+  assert.match(sql,/identifier_hash TEXT PRIMARY KEY/);
+  assert.match(sql,/locked_until/);
+  assert.match(sql,/CREATE TABLE IF NOT EXISTS password_reset_tokens/);
+  assert.match(sql,/token_hash TEXT PRIMARY KEY/);
+});
+
+test('worker throttles failed logins, makes bootstrap conditional and supports session revocation', async () => {
+  const js = await readFile(new URL('../src/ecosystem-worker.js', import.meta.url), 'utf8');
+  assert.match(js,/login_attempts/);
+  assert.match(js,/retry-after/);
+  assert.match(js,/locked_until/);
+  assert.match(js,/INSERT INTO users\(id,email,display_name,password_hash\) SELECT/);
+  assert.match(js,/DELETE FROM sessions WHERE user_id=\? AND id_hash<>\?/);
+  assert.match(js,/content-security-policy/);
+  assert.match(js,/x-frame-options/);
+});
