@@ -14,6 +14,7 @@
 
 ## مستندات
 - [منشور و معماری مادر زیست‌بوم](docs/ECOSYSTEM_MASTER_CHARTER_FA.md)
+- [معماری اصلی ذخیره‌سازی توزیع‌شده و رسانه](docs/STORAGE_ARCHITECTURE_FA.md)
 - [فهرست ماشین‌خوان ماژول‌ها](ecosystem/modules.json)
 
 ## پیش‌نمایش معرفی زیست‌بوم
