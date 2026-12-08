@@ -16,7 +16,7 @@ function json(data, status = 200, headers = {}) {
 }
 
 function safeName(value) {
-  return String(value || "file").replace(/[\\/\\0-\\x1f\\x7f]/g, "_").slice(0, 180);
+  return String(value || "file").replaceAll("/", "_").replaceAll("\\", "_").replace(/[\x00-\x1f\x7f]/g, "_").slice(0, 180);
 }
 
 function sameOrigin(request) {
