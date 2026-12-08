@@ -1,0 +1,35 @@
+name: Storage architecture checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/worker.js"
+      - "src/storage.js"
+      - "database/migrations/**"
+      - "tests/storage.test.mjs"
+      - ".github/workflows/storage-check.yml"
+  push:
+    branches: [feature/storage-architecture]
+    paths:
+      - "src/worker.js"
+      - "src/storage.js"
+      - "database/migrations/**"
+      - "tests/storage.test.mjs"
+      - ".github/workflows/storage-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-storage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker syntax
+        run: node --check src/worker.js && node --check src/storage.js
+      - name: Run storage behavior tests
+        run: node --test tests/storage.test.mjs
