@@ -103,6 +103,7 @@ export async function handleStorageRequest(request, env, adminUser = null) {
       await env.DB.prepare(
         "INSERT INTO media_storage_locations(id,media_id,provider_id,bucket_name,object_key,visibility,public_url,is_primary) VALUES(?,?,?,?,?,?,?,1)"
       ).bind(crypto.randomUUID(), id, "provider-cloudflare-r2", env.MEDIA_BUCKET_NAME || "ofogh-media", objectKey, visibility, visibility === "public" ? "/media/" + id : "").run();
+      await env.DB.prepare("UPDATE storage_providers SET enabled=1,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind("provider-cloudflare-r2").run();
       await logEvent(env, "upload", objectKey, file.size, "ok");
       return json({ ok: true, id, fileName: originalName, mimeType: mime, sizeBytes: file.size, url: visibility === "public" ? "/media/" + id : null }, 201);
     } catch (error) {
@@ -131,6 +132,23 @@ export async function handleStorageRequest(request, env, adminUser = null) {
     });
     if (object.httpMetadata?.cacheControl) headers.set("cache-control", object.httpMetadata.cacheControl);
     return new Response(object.body, { headers });
+  }
+
+  const privateMatch = path.match(/^\/api\/admin\/media\/([0-9a-f-]{36})\/content$/i);
+  if (privateMatch && request.method === "GET") {
+    if (!adminUser) return json({ error: "ابتدا وارد پنل شوید." }, 401);
+    if (!env.MEDIA_BUCKET) return json({ error: "مخزن رسانه هنوز فعال نشده است." }, 503);
+    const row = await env.DB.prepare(
+      "SELECT m.mime_type,m.file_name,l.object_key,l.visibility FROM media m JOIN media_storage_locations l ON l.media_id=m.id WHERE m.id=?"
+    ).bind(privateMatch[1]).first();
+    if (!row || row.visibility !== "private") return json({ error: "فایل خصوصی پیدا نشد." }, 404);
+    const object = await env.MEDIA_BUCKET.get(row.object_key);
+    if (!object) return json({ error: "فایل پیدا نشد." }, 404);
+    return new Response(object.body, { headers: {
+      "content-type": row.mime_type, "content-length": String(object.size),
+      "cache-control": "private, no-store", "x-content-type-options": "nosniff",
+      "content-disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(row.file_name)
+    }});
   }
 
   const deleteMatch = path.match(/^\/api\/admin\/media\/([0-9a-f-]{36})$/i);
