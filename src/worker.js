@@ -1,3 +1,4 @@
+import { handleStorageRequest } from "./storage.js";
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "x-content-type-options": "nosniff", "cache-control": "no-store" } });
 const html = String.raw`<!doctype html>
 <html lang="fa" dir="rtl"><head>
@@ -62,6 +63,7 @@ const projectStatusHTML = "<!doctype html>\n<html lang=\"fa\" dir=\"rtl\"><head>
 
 export default { async fetch(request, env) {
   const url = new URL(request.url);
+  if (url.pathname.startsWith("/media/") && request.method === "GET") return handleStorageRequest(request, env, null);
   if (url.pathname === "/project-status" || url.pathname === "/project-status/") return new Response(projectStatusHTML, { headers });
 
   if(url.pathname==="/admin"||url.pathname==="/admin/")return new Response(adminHTML,{headers});
@@ -72,6 +74,7 @@ export default { async fetch(request, env) {
   if(url.pathname==="/api/admin/login"&&request.method==="POST"){let d=await request.json(),email=String(d.email||"").trim().toLowerCase(),u=await env.DB.prepare("SELECT email,password_hash FROM users WHERE email=? AND role='admin'").bind(email).first();if(!u)return json({error:"ایمیل یا رمز اشتباه است."},401);let [s,h]=u.password_hash.split(":");if(await ph(String(d.password||""),s)!==s+":"+h)return json({error:"ایمیل یا رمز اشتباه است."},401);return setcookie(email,env)}
   if(url.pathname==="/api/admin/logout"&&request.method==="POST")return json({ok:true},200,{"set-cookie":"oa=; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"});
   if(url.pathname.startsWith("/api/admin/")){let u=await who(request,env);if(!u)return json({error:"ابتدا وارد پنل شوید."},401);
+   const storageResponse = await handleStorageRequest(request, env, u); if (storageResponse) return storageResponse;
    if(url.pathname==="/api/admin/posts"&&request.method==="GET"){let x=await env.DB.prepare("SELECT * FROM posts ORDER BY updated_at DESC LIMIT 200").all();return json({posts:x.results||[]})}
    if(url.pathname==="/api/admin/posts"&&request.method==="POST"){let d=await request.json(),title=String(d.title||"").trim();if(title.length<2||!["article","news"].includes(d.type)||!["draft","published"].includes(d.status))return json({error:"فیلدها نامعتبرند."},400);let id=crypto.randomUUID(),slug=title.replace(/[^\p{L}\p{N}]+/gu,"-").slice(0,120)+"-"+id.slice(0,6);await env.DB.prepare("INSERT INTO posts(id,type,title,slug,excerpt,body,cover_url,status,author_id,published_at) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,d.type,title,slug,String(d.excerpt||"").slice(0,500),String(d.body||""),String(d.cover_url||""),d.status,u.id,d.status==="published"?new Date().toISOString():null).run();return json({ok:true})}
    let p=url.pathname.match(/^\/api\/admin\/posts\/([\w-]+)$/);if(p&&request.method==="DELETE"){await env.DB.prepare("DELETE FROM posts WHERE id=?").bind(p[1]).run();return json({ok:true})}if(p&&request.method==="PUT"){let d=await request.json();if(!["draft","published"].includes(d.status))return json({error:"وضعیت نامعتبر"},400);await env.DB.prepare("UPDATE posts SET status=?,published_at=CASE WHEN ?='published' THEN COALESCE(published_at,?) ELSE NULL END,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(d.status,d.status,new Date().toISOString(),p[1]).run();return json({ok:true})}
