@@ -1,6 +1,5 @@
--- Distributed storage registry for Ofogh Andisheh.
--- Additive migration: preserves existing media rows and CMS data.
-
+-- Storage registry with a no-card external-link provider.
+-- Additive only: does not alter existing CMS or campaign records.
 CREATE TABLE IF NOT EXISTS storage_providers (
   id TEXT PRIMARY KEY,
   provider_key TEXT NOT NULL UNIQUE,
@@ -11,11 +10,11 @@ CREATE TABLE IF NOT EXISTS storage_providers (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-
 INSERT OR IGNORE INTO storage_providers
   (id, provider_key, provider_type, display_name, enabled, priority)
 VALUES
-  ('provider-cloudflare-r2', 'cloudflare-r2', 'r2', 'Cloudflare R2', 0, 10);
+  ('provider-cloudflare-r2', 'cloudflare-r2', 'r2', 'Cloudflare R2 (optional)', 0, 10),
+  ('provider-external-links', 'external-links', 'external', 'پیوندهای میزبان بیرونی (بدون کارت)', 1, 20);
 
 CREATE TABLE IF NOT EXISTS media_storage_locations (
   id TEXT PRIMARY KEY,
@@ -28,9 +27,7 @@ CREATE TABLE IF NOT EXISTS media_storage_locations (
   is_primary INTEGER NOT NULL DEFAULT 1 CHECK(is_primary IN (0,1)),
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-
-CREATE INDEX IF NOT EXISTS idx_media_storage_provider
-  ON media_storage_locations(provider_id, visibility, created_at);
+CREATE INDEX IF NOT EXISTS idx_media_storage_provider ON media_storage_locations(provider_id, visibility, created_at);
 
 CREATE TABLE IF NOT EXISTS storage_events (
   id TEXT PRIMARY KEY,
@@ -42,6 +39,4 @@ CREATE TABLE IF NOT EXISTS storage_events (
   details TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-
-CREATE INDEX IF NOT EXISTS idx_storage_events_created
-  ON storage_events(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_storage_events_created ON storage_events(created_at DESC);
