@@ -1,4 +1,4 @@
-export const adminHTML = String.raw\`<!doctype html>
+export const adminHTML = String.raw`<!doctype html>
 <html lang="fa" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#102a43">
@@ -50,4 +50,4 @@ $("resetPost").onclick=resetPost;
 $("mediaForm").onsubmit=async e=>{e.preventDefault();try{await api("/api/admin/media",{method:"POST",body:JSON.stringify({file_name:$("mediaName").value,url:$("mediaUrl").value,mime_type:$("mediaMime").value,alt_text:$("mediaAlt").value})});e.currentTarget.reset();await refreshAll();say("پیوند رسانه در کتابخانه ثبت شد.")}catch(x){say(x.message,true)}};
 $("logout").onclick=async()=>{try{await api("/api/admin/logout",{method:"POST"});$("app").classList.add("hide");$("auth").classList.remove("hide");$("password").value="";$("authNotice").textContent="از پنل خارج شدید."}catch(e){say(e.message,true)}};
 authStart();
-</script></body></html>\`;
+</script></body></html>`;
