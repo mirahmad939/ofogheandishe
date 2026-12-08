@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "src/worker.js"
+      - "src/admin.js"
       - "src/storage.js"
       - "database/migrations/**"
       - "tests/storage.test.mjs"
@@ -30,6 +31,6 @@ jobs:
         with:
           node-version: 22
       - name: Check Worker syntax
-        run: node --check src/worker.js && node --check src/storage.js
+        run: node --check src/worker.js && node --check src/admin.js && node --check src/storage.js
       - name: Run storage behavior tests
         run: node --test tests/storage.test.mjs
