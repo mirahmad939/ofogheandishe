@@ -44,3 +44,54 @@ CREATE TABLE IF NOT EXISTS media (
   alt_text TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+
+-- Campaign platform: campaigns, citizen signatures, organization supports and proposals.
+CREATE TABLE IF NOT EXISTS campaigns (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  summary TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','closed')),
+  view_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS campaign_signatures (
+  id TEXT PRIMARY KEY,
+  campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  full_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  city TEXT NOT NULL DEFAULT '',
+  message TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(campaign_id,email)
+);
+CREATE TABLE IF NOT EXISTS campaign_org_supports (
+  id TEXT PRIMARY KEY,
+  campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  organization_name TEXT NOT NULL,
+  representative TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL,
+  statement TEXT NOT NULL,
+  document_url TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS campaign_proposals (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  description TEXT NOT NULL,
+  proposer_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_campaign_signatures_status ON campaign_signatures(campaign_id,status,created_at);
+CREATE INDEX IF NOT EXISTS idx_campaign_org_supports_status ON campaign_org_supports(campaign_id,status,created_at);
+CREATE INDEX IF NOT EXISTS idx_campaign_proposals_status ON campaign_proposals(status,created_at);
+INSERT OR IGNORE INTO campaigns(id,title,slug,summary,description,status)
+VALUES('campaign-namin-001','مطالبه کرسی نمایندگی مستقل برای شهرستان نمین','namin-independent-constituency','مطالبه بررسی کارشناسی و پیگیری قانونی ایجاد حوزه انتخابیه مستقل و کرسی نمایندگی مستقل برای شهرستان نمین.','این کارزار برای گردآوری حمایت و پیگیری قانونی ایجاد حوزه انتخابیه مستقل شهرستان نمین است.','published');
