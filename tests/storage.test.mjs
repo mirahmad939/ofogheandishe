@@ -7,6 +7,7 @@ function fakeDB() {
   return {
     prepare(sql) {
       return {
+        sql,
         bind(...args) { this.args = args; this.sql = sql; return this; },
         async all() {
           if (this.sql.includes("storage_providers")) return { results: [
